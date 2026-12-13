@@ -2700,39 +2700,6 @@
       });
     }
 
-    function sortLineupByPosition() {
-      const posOrder = {
-        'C': 1,
-        '1B': 2,
-        '2B': 3,
-        '3B': 4,
-        'SS': 5,
-        'LF': 6,
-        'CF': 7,
-        'RF': 8,
-        'P': 9, 'SP': 9, 'RP': 9,
-        'P(only)': 10,
-        'DH': 11,
-        'SUB': 12,
-        '-': 13
-      };
-      
-      lineup.sort((a, b) => {
-        const isSubA = a.orderPos === 'SUB';
-        const isSubB = b.orderPos === 'SUB';
-
-        if (isSubA && !isSubB) return 1;
-        if (!isSubA && isSubB) return -1;
-        if (isSubA && isSubB) {
-          return (a.name || '').localeCompare(b.name || '', 'ko');
-        }
-
-        const wA = posOrder[a.orderPos] || 99;
-        const wB = posOrder[b.orderPos] || 99;
-        return wA - wB;
-      });
-    }
-
     function togglePlayerInLineup(playerKey) {
       if (!isAdmin) return;
       const player = roster.find(p => getPKey(p) === String(playerKey));
@@ -2757,7 +2724,6 @@
       } else {
         lineup.splice(idx, 1);
       }
-      sortLineupByPosition();
       updateViews();
       syncToServer();
     }
@@ -2785,27 +2751,19 @@
 
     function getSortedDisplayList() {
       const regularBatters = lineup.filter(p => p.orderPos !== 'SUB' && p.orderPos !== '-' && p.orderPos !== 'P(only)');
-      const pOnlyPlayer = lineup.find(p => p.orderPos === 'P(only)');
+      const pOnlyPlayers = lineup.filter(p => p.orderPos === 'P(only)');
       const subPlayers = lineup.filter(p => p.orderPos === 'SUB' || p.orderPos === '-');
 
       const sortedDisplayList = [];
       let bOrder = 1;
-      
-      for (let i = 0; i < regularBatters.length && i < 9; i++) {
-        sortedDisplayList.push({ ...regularBatters[i], displayOrder: bOrder++ });
-      }
-      
-      if (pOnlyPlayer) {
-        sortedDisplayList.push({ ...pOnlyPlayer, displayOrder: 'P' });
-      }
-      
-      if (regularBatters[9]) {
-        sortedDisplayList.push({ ...regularBatters[9], displayOrder: bOrder++ });
-      }
 
-      for (let i = 10; i < regularBatters.length; i++) {
-        sortedDisplayList.push({ ...regularBatters[i], displayOrder: bOrder++ });
-      }
+      regularBatters.forEach(p => {
+        sortedDisplayList.push({ ...p, displayOrder: bOrder++ });
+      });
+
+      pOnlyPlayers.forEach(p => {
+        sortedDisplayList.push({ ...p, displayOrder: 'P' });
+      });
 
       subPlayers.forEach(p => {
         sortedDisplayList.push({ ...p, displayOrder: '-' });
